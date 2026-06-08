@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Header Adder</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 6px;
+            font-size: 26px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .upload-area {
+            border: 3px dashed #ddd;
+            border-radius: 12px;
+            padding: 50px 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #fafafa;
+            margin-bottom: 20px;
+        }
+
+        .upload-area:hover,
+        .upload-area.dragover {
+            border-color: #667eea;
+            background: #f0f0ff;
+        }
+
+        .upload-icon {
+            font-size: 64px;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            font-size: 18px;
+            color: #555;
+            margin-bottom: 8px;
+        }
+
+        .upload-hint {
+            font-size: 13px;
+            color: #aaa;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .file-list {
+            margin: 15px 0;
+            display: none;
+        }
+
+        .file-list.active {
+            display: block;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #f5f5ff;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .file-item .name {
+            color: #333;
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .file-item .remove {
+            color: #e74c3c;
+            cursor: pointer;
+            font-weight: bold;
+            margin-left: 10px;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .file-item .remove:hover {
+            color: #c0392b;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 14px 36px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-download {
+            background: #27ae60;
+            color: white;
+            margin-top: 10px;
+        }
+
+        .btn-download:hover {
+            background: #219a52;
+        }
+
+        .status {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 14px;
+            min-height: 20px;
+        }
+
+        .status.success {
+            color: #27ae60;
+        }
+
+        .status.error {
+            color: #e74c3c;
+        }
+
+        .status.loading {
+            color: #667eea;
+        }
+
+        .result-area {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            background: #f0fff4;
+            border-radius: 10px;
+            border: 1px solid #c6f6d5;
+        }
+
+        .result-area.active {
+            display: block;
+        }
+
+        .result-title {
+            font-weight: 600;
+            color: #276749;
+            margin-bottom: 12px;
+            font-size: 15px;
+        }
+
+        .download-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .download-item:last-child {
+            border-bottom: none;
+        }
+
+        .download-item .name {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 13px;
+            color: #333;
+        }
+
+        .download-link {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 13px;
+            margin-left: 12px;
+            flex-shrink: 0;
+        }
+
+        .download-link:hover {
+            text-decoration: underline;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 10px 0;
+            display: none;
+        }
+
+        .progress-bar.active {
+            display: block;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📄 PDF Header Adder</h1>
+        <p class="subtitle">Add a custom header image to the first page of your PDFs</p>
+
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">📁</div>
+            <div class="upload-text">Click to select PDF files</div>
+            <div class="upload-hint">or drag & drop PDFs here</div>
+        </div>
+
+        <input type="file" id="fileInput" accept=".pdf" multiple>
+
+        <div class="file-list" id="fileList"></div>
+
+        <button class="btn btn-primary" id="processBtn" disabled>Add Header to PDFs</button>
+
+        <div class="progress-bar" id="progressBar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="status" id="status"></div>
+
+        <div class="result-area" id="resultArea">
+            <div class="result-title">✅ Processing Complete!</div>
+            <div id="downloadList"></div>
+            <button class="btn btn-download" id="downloadAllBtn">📦 Download All as ZIP</button>
+        </div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileList = document.getElementById('fileList');
+        const processBtn = document.getElementById('processBtn');
+        const status = document.getElementById('status');
+        const resultArea = document.getElementById('resultArea');
+        const downloadList = document.getElementById('downloadList');
+        const downloadAllBtn = document.getElementById('downloadAllBtn');
+        const progressBar = document.getElementById('progressBar');
+        const progressFill = document.getElementById('progressFill');
+
+        let selectedFiles = [];
+        let currentBatchId = null;
+
+        uploadArea.addEventListener('click', () => fileInput.click());
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+
+        function handleFiles(files) {
+            const pdfFiles = Array.from(files).filter(f => f.name.toLowerCase().endsWith('.pdf'));
+            
+            if (pdfFiles.length === 0) {
+                setStatus('Please select PDF files only', 'error');
+                return;
+            }
+
+            pdfFiles.forEach(file => {
+                if (!selectedFiles.find(f => f.name === file.name && f.size === file.size)) {
+                    selectedFiles.push(file);
+                }
+            });
+
+            updateFileList();
+            clearStatus();
+        }
+
+        function updateFileList() {
+            fileList.innerHTML = '';
+            
+            if (selectedFiles.length === 0) {
+                fileList.classList.remove('active');
+                processBtn.disabled = true;
+                return;
+            }
+
+            fileList.classList.add('active');
+            processBtn.disabled = false;
+            processBtn.textContent = `Add Header to ${selectedFiles.length} PDF${selectedFiles.length > 1 ? 's' : ''}`;
+
+            selectedFiles.forEach((file, index) => {
+                const item = document.createElement('div');
+                item.className = 'file-item';
+                item.innerHTML = `
+                    <span class="name">📄 ${file.name}</span>
+                    <span class="remove" data-index="${index}">×</span>
+                `;
+                fileList.appendChild(item);
+            });
+
+            document.querySelectorAll('.remove').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    const index = parseInt(e.target.dataset.index);
+                    selectedFiles.splice(index, 1);
+                    updateFileList();
+                });
+            });
+        }
+
+        processBtn.addEventListener('click', async () => {
+            if (selectedFiles.length === 0) return;
+
+            processBtn.disabled = true;
+            processBtn.textContent = 'Processing...';
+            setStatus('Processing PDFs...', 'loading');
+            progressBar.classList.add('active');
+            progressFill.style.width = '0%';
+            resultArea.classList.remove('active');
+
+            const formData = new FormData();
+            selectedFiles.forEach(file => formData.append('pdf_files', file));
+
+            try {
+                // Simulate progress
+                let progress = 0;
+                const progressInterval = setInterval(() => {
+                    progress += 5;
+                    if (progress <= 90) {
+                        progressFill.style.width = progress + '%';
+                    }
+                }, 200);
+
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                clearInterval(progressInterval);
+                progressFill.style.width = '100%';
+
+                const data = await response.json();
+
+                if (data.success) {
+                    setStatus(`Successfully processed ${data.processed} PDF${data.processed > 1 ? 's' : ''}!`, 'success');
+                    currentBatchId = data.batch_id;
+                    showResults(data.files);
+                } else {
+                    setStatus(data.error || 'Processing failed', 'error');
+                }
+            } catch (err) {
+                setStatus('Connection error. Is the server running?', 'error');
+            }
+
+            setTimeout(() => {
+                progressBar.classList.remove('active');
+                progressFill.style.width = '0%';
+            }, 500);
+
+            processBtn.textContent = 'Add Header to PDFs';
+            processBtn.disabled = false;
+        });
+
+        function showResults(files) {
+            downloadList.innerHTML = '';
+            
+            files.forEach(file => {
+                const item = document.createElement('div');
+                item.className = 'download-item';
+                item.innerHTML = `
+                    <span class="name">📄 ${file}</span>
+                    <a class="download-link" href="/download/${currentBatchId}/${encodeURIComponent(file)}" download>Download</a>
+                `;
+                downloadList.appendChild(item);
+            });
+
+            resultArea.classList.add('active');
+        }
+
+        downloadAllBtn.addEventListener('click', () => {
+            if (currentBatchId) {
+                window.location.href = `/download-all/${currentBatchId}`;
+            }
+        });
+
+        function setStatus(msg, type) {
+            status.textContent = msg;
+            status.className = 'status ' + type;
+        }
+
+        function clearStatus() {
+            status.textContent = '';
+            status.className = 'status';
+        }
+    </script>
+</body>
+</html>

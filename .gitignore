@@ -1,0 +1,18 @@
+# Temp upload/output folders
+temp_uploads/
+temp_outputs/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+Thumbs.db
+.DS_Store
